@@ -22,16 +22,26 @@ export default function Crumbware(server, URL, customConsole) {
     };
 
     __server.on('request', async (req, res) => {
-        let chain = __normalHandlers;
+        let chain = [];
         let isErrorChain = false;
         let lastError = null;
-        const parsedURL = new URL(req.url, `http://${req.headers.host}`);
+        let parsedURL = null;
 
+        // if no error handlers have been defined, inject one that sets status 500
         if (__errorHandlers.length === 0) {
             this.use(null, ($, _, res) => {
                 res.statusCode = 500;
             });
         }
+
+        // inject a first request handler that validates the URL;
+        // if URL throws it gets handled by the chain normally
+        chain = [{
+            route: null,
+            handler: (req, _) => {
+                parsedURL = new URL(req.url, `http://${req.headers.host}`);
+            }
+        }].concat(__normalHandlers);
 
         for (let i = 0; i < chain.length; i++) {
             try {
